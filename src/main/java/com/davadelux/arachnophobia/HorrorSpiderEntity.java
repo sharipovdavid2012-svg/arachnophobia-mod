@@ -1,5 +1,8 @@
 package com.davadelux.arachnophobia;
 
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -16,15 +19,34 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class HorrorSpiderEntity extends Spider {
-    private final SpiderKind kind;
+    private static final EntityDataAccessor<String> KIND_ID =
+            SynchedEntityData.defineId(HorrorSpiderEntity.class, EntityDataSerializers.STRING);
+
+    private SpiderKind kind;
 
     public HorrorSpiderEntity(EntityType<? extends Spider> type, Level level, SpiderKind kind) {
         super(type, level);
         this.kind = kind;
+        if (!level.isClientSide && kind != null) {
+            this.entityData.set(KIND_ID, kind.name());
+        }
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(KIND_ID, SpiderKind.HOUSE.name());
     }
 
     public SpiderKind getKind() {
-        return kind;
+        if (this.kind == null) {
+            try {
+                this.kind = SpiderKind.valueOf(this.entityData.get(KIND_ID));
+            } catch (IllegalArgumentException ignored) {
+                this.kind = SpiderKind.HOUSE;
+            }
+        }
+        return this.kind;
     }
 
     public static AttributeSupplier.Builder createAttributes(double hp, double speed, double damage) {
@@ -38,11 +60,13 @@ public class HorrorSpiderEntity extends Spider {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
-        if (this.kind == SpiderKind.JUMPER) {
-            this.goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.58F));
-        } else if (this.kind.canLeap) {
-            this.goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.42F));
-        }
+        this.goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.45F) {
+            @Override
+            public boolean canUse() {
+                SpiderKind current = getKind();
+                return (current == SpiderKind.JUMPER || current.canLeap) && super.canUse();
+            }
+        });
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0D, true));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
@@ -56,11 +80,12 @@ public class HorrorSpiderEntity extends Spider {
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit && target instanceof LivingEntity living) {
-            if (this.kind == SpiderKind.WOLF) {
-                living.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0)); // 2 сек отравления
-            } else if (this.kind == SpiderKind.WEAVER) {
-                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1)); // замедление 3 сек
-            } else if (this.kind == SpiderKind.TARANTULA) {
+            SpiderKind current = getKind();
+            if (current == SpiderKind.WOLF) {
+                living.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0));
+            } else if (current == SpiderKind.WEAVER) {
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            } else if (current == SpiderKind.TARANTULA) {
                 Vec3 push = living.position().subtract(this.position()).normalize().scale(0.85D);
                 living.setDeltaMovement(push.x, 0.35D, push.z);
                 living.hurtMarked = true;
