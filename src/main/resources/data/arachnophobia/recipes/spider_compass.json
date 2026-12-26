@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " N ",
+    "EIG",
+    " F "
+  ],
+  "key": {
+    "N": { "item": "minecraft:netherrack" },
+    "E": { "item": "minecraft:spider_eye" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "G": { "item": "arachnophobia:spider_essence" },
+    "F": { "item": "minecraft:flint_and_steel" }
+  },
+  "result": {
+    "item": "arachnophobia:spider_compass"
+  }
+}
