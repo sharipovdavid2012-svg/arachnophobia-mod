@@ -51,13 +51,11 @@ public class QuestScreen extends Screen {
 
         g.drawCenteredString(this.font, "Крафт паучьего компаса:", cx, gy - 14, 0xFF5555);
 
-        ItemStack essenceStack = ModItems.SPIDER_ESSENCE.isPresent()
-                ? new ItemStack(ModItems.SPIDER_ESSENCE.get())
-                : new ItemStack(Items.ENDER_EYE);
+        PixelEyeTexture.ensureRegistered();
 
         ItemStack[][] icons = {
                 {ItemStack.EMPTY, new ItemStack(Items.NETHERRACK), ItemStack.EMPTY},
-                {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.IRON_INGOT), essenceStack},
+                {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.IRON_INGOT), ItemStack.EMPTY},
                 {ItemStack.EMPTY, new ItemStack(Items.FLINT_AND_STEEL), ItemStack.EMPTY}
         };
         String[][] labels = {
@@ -72,6 +70,16 @@ public class QuestScreen extends Screen {
                 int y0 = gy + r * (cellH + gap);
                 g.fill(x0, y0, x0 + cellW, y0 + cellH, 0xCC1E1E1E);
                 g.renderOutline(x0, y0, cellW, cellH, 0xFF777777);
+
+                if (r == 1 && c == 2) {
+                    if (ModItems.SPIDER_ESSENCE.isPresent()) {
+                        g.renderItem(new ItemStack(ModItems.SPIDER_ESSENCE.get()), x0 + 6, y0 + 9);
+                    } else {
+                        g.blit(PixelEyeTexture.LOCATION, x0 + 6, y0 + 9, 0, 0, 16, 16, 16, 16);
+                    }
+                    g.drawString(this.font, labels[r][c], x0 + 28, y0 + 13, 0xFFFFFF, false);
+                    continue;
+                }
 
                 ItemStack stack = icons[r][c];
                 if (!stack.isEmpty()) {
