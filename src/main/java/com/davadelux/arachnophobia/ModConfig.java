@@ -21,8 +21,8 @@ public class ModConfig {
     static {
         BUILDER.push("events");
         EVENT_INTERVAL_SECONDS = BUILDER
-                .comment("Event interval in seconds (min 5, max 6000 = 100 min)")
-                .defineInRange("eventIntervalSeconds", 180, 5, 6000);
+            .comment("Interval between spider events in seconds")
+            .defineInRange("eventIntervalSeconds", 180, 15, 3600);
         NIGHT_NATURAL_SPAWN = BUILDER
                 .comment("Rare natural night spawns across the world")
                 .define("nightNaturalSpawn", true);
