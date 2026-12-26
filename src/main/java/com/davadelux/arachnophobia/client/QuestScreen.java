@@ -1,10 +1,13 @@
 package com.davadelux.arachnophobia.client;
 
+import com.davadelux.arachnophobia.ModItems;
 import com.davadelux.arachnophobia.QuestManager;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class QuestScreen extends Screen {
     public QuestScreen() {
@@ -13,9 +16,9 @@ public class QuestScreen extends Screen {
 
     @Override
     protected void init() {
-        int w = 120;
+        int w = 130;
         this.addRenderableWidget(Button.builder(Component.literal("Закрыть"), b -> this.onClose())
-                .bounds(this.width / 2 - w / 2, this.height - 36, w, 20)
+                .bounds(this.width / 2 - w / 2, this.height - 32, w, 20)
                 .build());
     }
 
@@ -24,41 +27,53 @@ public class QuestScreen extends Screen {
         this.renderBackground(g);
         int cx = this.width / 2;
 
-        g.drawCenteredString(this.font, "Квест-помощник Arachnophobia", cx, 24, 0xFFFFFF);
+        g.drawCenteredString(this.font, "Квест-помощник Arachnophobia", cx, 16, 0xFFFFFF);
 
         QuestManager.Stage stage = this.minecraft != null && this.minecraft.player != null
                 ? QuestManager.getStage(this.minecraft.player.getUUID())
                 : QuestManager.Stage.CRAFT_COMPASS;
 
-        String s1 = (stage.ordinal() > 0 ? "[OK] " : "1. ") + "Скрафтить паучий компас (плюсиком на верстаке)";
-        String s2 = (stage.ordinal() > 1 ? "[OK] " : "2. ") + "Найти кристалл (200-300 блоков, красная стрелка компаса)";
-        String s3 = (stage.ordinal() > 2 ? "[OK] " : "3. ") + "ПКМ по кристаллу: 2 эссенции + 1 золотой самородок + 1 глаз";
-
-        g.drawString(this.font, s1, cx - 180, 56, 0xE0E0E0, false);
-        g.drawString(this.font, s2, cx - 180, 74, 0xE0E0E0, false);
-        g.drawString(this.font, s3, cx - 180, 92, 0xE0E0E0, false);
+        int listLeft = Math.max(16, cx - 210);
+        g.drawString(this.font, (stage.ordinal() > 0 ? "[OK] " : "1. ") + "Скрафтить паучий компас (плюсиком)", listLeft, 36, 0xE0E0E0, false);
+        g.drawString(this.font, (stage.ordinal() > 1 ? "[OK] " : "2. ") + "Найти кристалл (200-300 блоков, красная стрелка)", listLeft, 50, 0xE0E0E0, false);
+        g.drawString(this.font, (stage.ordinal() > 2 ? "[OK] " : "3. ") + "ПКМ по кристаллу: 2 эссенции + самородок + глаз", listLeft, 64, 0xE0E0E0, false);
 
         if (stage == QuestManager.Stage.COMPLETED) {
-            g.drawCenteredString(this.font, "На этом пока всё, спасибо за игру", cx, 118, 0xFFD700);
+            g.drawCenteredString(this.font, "На этом пока всё, спасибо за игру", cx, 80, 0xFFD700);
         }
 
-        // Схема крафта 3x3
-        int gx = cx - 48;
-        int gy = 136;
-        g.drawString(this.font, "Крафт паучьего компаса:", gx - 10, gy - 14, 0xFF5555, false);
-        String[][] grid = {
+        // Сетка крафта 3x3 с иконками и подписями без наложений
+        int cellW = 86;
+        int cellH = 34;
+        int gap = 6;
+        int gridW = cellW * 3 + gap * 2;
+        int gx = cx - gridW / 2;
+        int gy = 108;
+
+        g.drawCenteredString(this.font, "Крафт паучьего компаса:", cx, gy - 14, 0xFF5555);
+
+        ItemStack[][] icons = {
+                {ItemStack.EMPTY, new ItemStack(Items.NETHERRACK), ItemStack.EMPTY},
+                {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.IRON_INGOT), new ItemStack(ModItems.SPIDER_ESSENCE.get())},
+                {ItemStack.EMPTY, new ItemStack(Items.FLINT_AND_STEEL), ItemStack.EMPTY}
+        };
+        String[][] labels = {
                 {"", "Незерак", ""},
-                {"Пауч.глаз", "Жел.слиток", "Эссенция"},
+                {"Глаз", "Слиток", "Эссенция"},
                 {"", "Огниво", ""}
         };
+
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
-                int x0 = gx + c * 36;
-                int y0 = gy + r * 28;
-                g.fill(x0, y0, x0 + 34, y0 + 26, 0xAA222222);
-                g.renderOutline(x0, y0, 34, 26, 0xFF777777);
-                if (!grid[r][c].isEmpty()) {
-                    g.drawCenteredString(this.font, grid[r][c], x0 + 17, y0 + 9, 0xFFFFFF);
+                int x0 = gx + c * (cellW + gap);
+                int y0 = gy + r * (cellH + gap);
+                g.fill(x0, y0, x0 + cellW, y0 + cellH, 0xCC1E1E1E);
+                g.renderOutline(x0, y0, cellW, cellH, 0xFF777777);
+
+                ItemStack stack = icons[r][c];
+                if (!stack.isEmpty()) {
+                    g.renderItem(stack, x0 + 6, y0 + 9);
+                    g.drawString(this.font, labels[r][c], x0 + 28, y0 + 13, 0xFFFFFF, false);
                 }
             }
         }
