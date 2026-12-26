@@ -36,6 +36,7 @@ public class CaveAnacondaEntity extends Monster {
     private final List<Vec3> clientSegments = new ArrayList<>();
     private int soundCooldown = 20;
     private int syncCooldown = 0;
+    private boolean initializedTrail = false;
 
     public CaveAnacondaEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -96,20 +97,17 @@ public class CaveAnacondaEntity extends Monster {
         ServerLevel level = (ServerLevel) this.level();
         BlockPos pos = this.blockPosition();
 
-        // Не выпускаем на поверхность и под открытое небо
-        if (level.canSeeSky(pos) || pos.getY() > 32) {
-            Vec3 m = this.getDeltaMovement();
-            this.setDeltaMovement(m.x * 0.25, -0.75, m.z * 0.25);
-            this.move(MoverType.SELF, this.getDeltaMovement());
+        if (!initializedTrail) {
+            seedInitialTrail();
+            initializedTrail = true;
         }
 
-        // Движение к ближайшему игроку в пещере без прохода сквозь стены
         ServerPlayer target = findCaveTarget(level);
         if (target != null) {
             Vec3 toTarget = target.position().subtract(this.position());
             Vec3 dir = toTarget.lengthSqr() > 0.001 ? toTarget.normalize() : Vec3.ZERO;
-            double speed = 0.28;
-            Vec3 desired = new Vec3(dir.x * speed, Math.max(-0.35, Math.min(0.25, dir.y * speed)), dir.z * speed);
+            double speed = 0.24;
+            Vec3 desired = new Vec3(dir.x * speed, Math.max(-0.20, Math.min(0.15, dir.y * speed)), dir.z * speed);
 
             if (!canMoveTo(level, this.position().add(desired.x, 0, desired.z))) {
                 desired = trySlideAroundWall(level, dir, speed);
@@ -121,6 +119,9 @@ public class CaveAnacondaEntity extends Monster {
             this.setYRot(yaw);
             this.yBodyRot = yaw;
             this.yHeadRot = yaw;
+        } else {
+            this.setDeltaMovement(0, -0.08, 0);
+            this.move(MoverType.SELF, this.getDeltaMovement());
         }
 
         recordTrailPoint(this.position());
@@ -131,6 +132,17 @@ public class CaveAnacondaEntity extends Monster {
             syncCooldown = 2;
             this.entityData.set(SERIALIZED_TRAIL, packTrail());
         }
+    }
+
+    private void seedInitialTrail() {
+        trail.clear();
+        Vec3 base = this.position();
+        double rad = Math.toRadians(this.getYRot() + 90.0);
+        Vec3 back = new Vec3(-Math.cos(rad), 0, -Math.sin(rad));
+        for (int i = 1; i <= SEGMENT_COUNT; i++) {
+            trail.addLast(base.add(back.scale(i * SEGMENT_SPACING)));
+        }
+        this.entityData.set(SERIALIZED_TRAIL, packTrail());
     }
 
     private ServerPlayer findCaveTarget(ServerLevel level) {
@@ -162,11 +174,11 @@ public class CaveAnacondaEntity extends Monster {
 
     private Vec3 trySlideAroundWall(ServerLevel level, Vec3 dir, double speed) {
         Vec3[] candidates = {
-                new Vec3(dir.x * speed, 0.18, 0),
-                new Vec3(0, 0.18, dir.z * speed),
+                new Vec3(dir.x * speed, 0.14, 0),
+                new Vec3(0, 0.14, dir.z * speed),
                 new Vec3(-dir.z * speed, 0, dir.x * speed),
                 new Vec3(dir.z * speed, 0, -dir.x * speed),
-                new Vec3(0, -0.30, 0)
+                new Vec3(0, -0.20, 0)
         };
         for (Vec3 c : candidates) {
             if (canMoveTo(level, this.position().add(c))) {
@@ -177,10 +189,14 @@ public class CaveAnacondaEntity extends Monster {
     }
 
     private void recordTrailPoint(Vec3 current) {
-        if (trail.isEmpty() || trail.peekFirst().distanceTo(current) >= SEGMENT_SPACING) {
+        if (trail.isEmpty()) {
+            seedInitialTrail();
+            return;
+        }
+        Vec3 head = trail.peekFirst();
+        if (head.distanceTo(current) >= SEGMENT_SPACING * 0.6) {
             trail.addFirst(current);
-            int maxPoints = SEGMENT_COUNT * 2 + 4;
-            while (trail.size() > maxPoints) {
+            while (trail.size() > SEGMENT_COUNT) {
                 trail.removeLast();
             }
         }
