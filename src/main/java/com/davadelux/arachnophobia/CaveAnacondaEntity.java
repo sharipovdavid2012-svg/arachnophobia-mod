@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 public class CaveAnacondaEntity extends Monster {
     public static final int SEGMENT_COUNT = 15;
     private static final double SEGMENT_SPACING = 1.8;
+    private static final double SIGHT_RANGE = 10.0; // 10 блоков вперёд, влево и вправо
     private static final String TRAIL_TAG = "AnacondaTrail";
 
     private static final EntityDataAccessor<String> SERIALIZED_TRAIL =
@@ -50,9 +51,9 @@ public class CaveAnacondaEntity extends Monster {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 1000.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D)
+                .add(Attributes.MOVEMENT_SPEED, 0.30D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.FOLLOW_RANGE, 64.0D);
+                .add(Attributes.FOLLOW_RANGE, 16.0D);
     }
 
     @Override
@@ -105,32 +106,30 @@ public class CaveAnacondaEntity extends Monster {
             initializedTrail = true;
         }
 
-        ServerPlayer target = findTarget(level);
+        ServerPlayer target = findTargetInFrontCone(level);
         Vec3 desired;
 
         if (target != null) {
-            Vec3 goal = target.position().add(0, 0.4, 0);
-            Vec3 toTarget = goal.subtract(this.position());
-            Vec3 dir = toTarget.lengthSqr() > 0.01 ? toTarget.normalize() : Vec3.ZERO;
-            double speed = 0.28;
+            Vec3 toTarget = target.position().subtract(this.position());
+            Vec3 dir = new Vec3(toTarget.x, 0, toTarget.z);
+            dir = dir.lengthSqr() > 0.001 ? dir.normalize() : Vec3.ZERO;
 
-            double wave = Math.sin(this.tickCount * 0.22) * 0.11;
+            double speed = 0.24;
+            double wave = Math.sin(this.tickCount * 0.25) * 0.09;
             Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(wave);
 
-            desired = new Vec3(
-                    dir.x * speed + side.x,
-                    Math.max(-0.22, Math.min(0.22, dir.y * speed)),
-                    dir.z * speed + side.z
-            );
+            double dy = computeGroundHugDeltaY(level, target.getY());
+            desired = new Vec3(dir.x * speed + side.x, dy, dir.z * speed + side.z);
 
             if (!canMoveTo(level, this.position().add(desired))) {
-                desired = trySlideAroundWall(level, dir, speed);
+                desired = trySlideAroundWall(level, dir, speed, dy);
             }
         } else {
-            double angle = this.tickCount * 0.05;
-            desired = new Vec3(Math.cos(angle) * 0.12, 0.0, Math.sin(angle) * 0.12);
+            double angle = this.tickCount * 0.04;
+            double dy = computeGroundHugDeltaY(level, this.getY());
+            desired = new Vec3(Math.cos(angle) * 0.08, dy, Math.sin(angle) * 0.08);
             if (!canMoveTo(level, this.position().add(desired))) {
-                desired = new Vec3(0, 0.14, 0);
+                desired = new Vec3(0, 0.12, 0);
             }
         }
 
@@ -154,6 +153,54 @@ public class CaveAnacondaEntity extends Monster {
         }
     }
 
+    private ServerPlayer findTargetInFrontCone(ServerLevel level) {
+        ServerPlayer best = null;
+        double bestDist = SIGHT_RANGE * SIGHT_RANGE;
+
+        double rad = Math.toRadians(this.getYRot() + 90.0);
+        Vec3 forward = new Vec3(Math.cos(rad), 0, Math.sin(rad)).normalize();
+
+        for (ServerPlayer player : level.players()) {
+            if (!player.isAlive() || player.isSpectator()) {
+                continue;
+            }
+            if (Math.abs(player.getY() - this.getY()) > 6.0) {
+                continue;
+            }
+            Vec3 toPlayer = new Vec3(player.getX() - this.getX(), 0, player.getZ() - this.getZ());
+            double distSq = toPlayer.lengthSqr();
+            if (distSq > bestDist) {
+                continue;
+            }
+            if (distSq > 0.0001) {
+                Vec3 dir = toPlayer.normalize();
+                // Вперёд, влево и вправо (~±90°): dot >= 0
+                if (forward.dot(dir) < -0.05) {
+                    continue;
+                }
+            }
+            bestDist = distSq;
+            best = player;
+        }
+        return best;
+    }
+
+    private double computeGroundHugDeltaY(ServerLevel level, double targetY) {
+        BlockPos cur = this.blockPosition();
+        double desiredY = targetY;
+
+        for (int i = 1; i <= 4; i++) {
+            BlockPos below = cur.below(i);
+            if (level.getBlockState(below).isSolidRender(level, below)) {
+                desiredY = below.getY() + 1.0;
+                break;
+            }
+        }
+
+        double diff = desiredY - this.getY();
+        return Math.max(-0.18, Math.min(0.14, diff * 0.35));
+    }
+
     private void seedInitialTrail() {
         trail.clear();
         Vec3 base = this.position();
@@ -165,22 +212,6 @@ public class CaveAnacondaEntity extends Monster {
         this.entityData.set(SERIALIZED_TRAIL, packTrail());
     }
 
-    private ServerPlayer findTarget(ServerLevel level) {
-        ServerPlayer best = null;
-        double bestDist = 64.0 * 64.0;
-        for (ServerPlayer player : level.players()) {
-            if (!player.isAlive() || player.isSpectator()) {
-                continue;
-            }
-            double d = player.distanceToSqr(this);
-            if (d < bestDist) {
-                bestDist = d;
-                best = player;
-            }
-        }
-        return best;
-    }
-
     private boolean canMoveTo(ServerLevel level, Vec3 nextPos) {
         AABB box = new AABB(
                 nextPos.x - 0.65, nextPos.y + 0.15, nextPos.z - 0.65,
@@ -189,14 +220,14 @@ public class CaveAnacondaEntity extends Monster {
         return level.noCollision(this, box);
     }
 
-    private Vec3 trySlideAroundWall(ServerLevel level, Vec3 dir, double speed) {
+    private Vec3 trySlideAroundWall(ServerLevel level, Vec3 dir, double speed, double dy) {
         Vec3[] candidates = {
-                new Vec3(dir.x * speed, 0.18, 0),
-                new Vec3(0, 0.18, dir.z * speed),
-                new Vec3(0, 0.22, 0),
-                new Vec3(-dir.z * speed, 0.08, dir.x * speed),
-                new Vec3(dir.z * speed, 0.08, -dir.x * speed),
-                new Vec3(0, -0.18, 0)
+                new Vec3(dir.x * speed, 0.16, 0),
+                new Vec3(0, 0.16, dir.z * speed),
+                new Vec3(0, 0.20, 0),
+                new Vec3(-dir.z * speed, dy, dir.x * speed),
+                new Vec3(dir.z * speed, dy, -dir.x * speed),
+                new Vec3(0, -0.16, 0)
         };
         for (Vec3 c : candidates) {
             if (canMoveTo(level, this.position().add(c))) {
@@ -224,9 +255,9 @@ public class CaveAnacondaEntity extends Monster {
         if (soundCooldown-- > 0) {
             return;
         }
-        soundCooldown = 36 + level.random.nextInt(32);
+        soundCooldown = 40 + level.random.nextInt(36);
         level.playSound(null, pos, ModSounds.ANACONDA_CRAWL.get(), SoundSource.HOSTILE, 3.0F, 0.68F);
-        if (level.random.nextFloat() < 0.55F) {
+        if (level.random.nextFloat() < 0.6F) {
             level.playSound(null, pos, ModSounds.ANACONDA_HISS.get(), SoundSource.HOSTILE, 3.0F, 0.60F);
         }
     }
@@ -305,7 +336,7 @@ public class CaveAnacondaEntity extends Monster {
     }
 
     public static boolean isLargeDeepCave(ServerLevel level, BlockPos pos) {
-        if (pos.getY() > 24 || level.canSeeSky(pos)) {
+        if (pos.getY() > 32 || level.canSeeSky(pos)) {
             return false;
         }
         int air = 0;
@@ -318,7 +349,7 @@ public class CaveAnacondaEntity extends Monster {
                 }
             }
         }
-        return air >= 28;
+        return air >= 24;
     }
 
     @Override
