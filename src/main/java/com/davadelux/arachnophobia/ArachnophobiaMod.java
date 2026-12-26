@@ -12,5 +12,6 @@ public class ArachnophobiaMod {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModConfig.register();
         ModSounds.register(modBus);
+        ModEntities.ENTITIES.register(modBus);
     }
 }
