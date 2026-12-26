@@ -37,4 +37,13 @@ public class ModEntities {
     public static final RegistryObject<EntityType<TankSpiderEntity>> TANK_SPIDER =
             ENTITIES.register("tank_spider", () -> EntityType.Builder.of(TankSpiderEntity::new, MobCategory.MONSTER)
                     .sized(1.4F, 0.9F).build("tank_spider"));
+
+    public static final RegistryObject<EntityType<CaveAnacondaEntity>> CAVE_ANACONDA =
+            ENTITIES.register("cave_anaconda", () -> EntityType.Builder.of(CaveAnacondaEntity::new, MobCategory.MONSTER)
+                    .sized(2.0F, 2.0F)
+                    .fireImmune()
+                    .build("cave_anaconda"));
 }
+```[cite: 6]
+
+Жди. Закинь это и иди дальше по шагам.
