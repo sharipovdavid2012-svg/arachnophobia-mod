@@ -13,6 +13,7 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(HorrorSpiderModel.LAYER_LOCATION, HorrorSpiderModel::createBodyLayer);
+        event.registerLayerDefinition(CaveAnacondaModel.LAYER_LOCATION, CaveAnacondaModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -24,5 +25,6 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.WEAVER_SPIDER.get(), ctx -> new HorrorSpiderRenderer<>(ctx, SpiderKind.WEAVER));
         event.registerEntityRenderer(ModEntities.JUMPER_SPIDER.get(), ctx -> new HorrorSpiderRenderer<>(ctx, SpiderKind.JUMPER));
         event.registerEntityRenderer(ModEntities.TANK_SPIDER.get(), ctx -> new HorrorSpiderRenderer<>(ctx, SpiderKind.TANK));
+        event.registerEntityRenderer(ModEntities.CAVE_ANACONDA.get(), CaveAnacondaRenderer::new);
     }
 }
