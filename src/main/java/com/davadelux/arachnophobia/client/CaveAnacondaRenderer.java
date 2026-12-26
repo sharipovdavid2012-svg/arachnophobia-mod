@@ -39,10 +39,14 @@ public class CaveAnacondaRenderer extends MobRenderer<CaveAnacondaEntity, CaveAn
 
         for (int i = 0; i < segments.size(); i++) {
             Vec3 seg = segments.get(i);
+            double dy = seg.y - ey;
+            if (Math.abs(dy) > 12.0) {
+                continue;
+            }
             float scale = Math.max(0.45F, 1.0F - (i * 0.035F));
 
             poseStack.pushPose();
-            poseStack.translate(seg.x - ex, seg.y - ey, seg.z - ez);
+            poseStack.translate(seg.x - ex, dy, seg.z - ez);
             poseStack.scale(scale, scale, scale);
             this.model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             poseStack.popPose();
