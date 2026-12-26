@@ -1,6 +1,0 @@
-{
-  "variants": {
-    "activated=false": { "model": "arachnophobia:block/crystal_pedestal" },
-    "activated=true": { "model": "arachnophobia:block/crystal_pedestal_active" }
-  }
-}
