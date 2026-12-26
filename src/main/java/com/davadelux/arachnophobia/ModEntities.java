@@ -44,6 +44,3 @@ public class ModEntities {
                     .fireImmune()
                     .build("cave_anaconda"));
 }
-```[cite: 6]
-
-Жди. Закинь это и иди дальше по шагам.
