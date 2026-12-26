@@ -42,7 +42,6 @@ public class QuestScreen extends Screen {
             g.drawCenteredString(this.font, "На этом пока всё, спасибо за игру", cx, 80, 0xFFD700);
         }
 
-        // Сетка крафта 3x3 с иконками и подписями без наложений
         int cellW = 86;
         int cellH = 34;
         int gap = 6;
@@ -52,9 +51,13 @@ public class QuestScreen extends Screen {
 
         g.drawCenteredString(this.font, "Крафт паучьего компаса:", cx, gy - 14, 0xFF5555);
 
+        ItemStack essenceStack = ModItems.SPIDER_ESSENCE.isPresent()
+                ? new ItemStack(ModItems.SPIDER_ESSENCE.get())
+                : new ItemStack(Items.ENDER_EYE);
+
         ItemStack[][] icons = {
                 {ItemStack.EMPTY, new ItemStack(Items.NETHERRACK), ItemStack.EMPTY},
-                {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.IRON_INGOT), new ItemStack(ModItems.SPIDER_ESSENCE.get())},
+                {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.IRON_INGOT), essenceStack},
                 {ItemStack.EMPTY, new ItemStack(Items.FLINT_AND_STEEL), ItemStack.EMPTY}
         };
         String[][] labels = {
