@@ -1,5 +1,6 @@
 package com.davadelux.arachnophobia;
 
+import com.mojang.logging.LogUtils;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -12,9 +13,12 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.Logger;
 
 @Mod.EventBusSubscriber(modid = ArachnophobiaMod.MOD_ID)
 public class QuestEvents {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private static final Set<String> TARGET_SPIDERS = Set.of(
             "house_spider",
             "wolf_spider",
@@ -48,9 +52,8 @@ public class QuestEvents {
             return;
         }
 
-        // Временный лог для проверки реальных ID твоих 7 пауков
         if (key.getNamespace().equals(ArachnophobiaMod.MOD_ID)) {
-            ArachnophobiaMod.LOGGER.info("[Arachnophobia] Killed entity: {}", key);
+            LOGGER.info("[Arachnophobia] Killed entity: {}", key);
         }
 
         if (!isTargetSpider(entity, key)) {
@@ -58,7 +61,7 @@ public class QuestEvents {
         }
 
         if (!ModItems.SPIDER_ESSENCE.isPresent()) {
-            ArachnophobiaMod.LOGGER.warn("[Arachnophobia] SPIDER_ESSENCE is not registered!");
+            LOGGER.warn("[Arachnophobia] SPIDER_ESSENCE is not registered!");
             return;
         }
 
