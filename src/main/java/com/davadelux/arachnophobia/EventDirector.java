@@ -23,7 +23,7 @@ public class EventDirector {
     private static int nightSpawnCooldown = 200;
     private static int anacondaCooldown = 1200;
 
-    private record SpiderEntry(RegistryObject<? extends Mob> type, int chance) {
+    private record SpiderEntry(RegistryObject<? extends EntityType<? extends Mob>> type, int chance) {
     }
 
     @SubscribeEvent
