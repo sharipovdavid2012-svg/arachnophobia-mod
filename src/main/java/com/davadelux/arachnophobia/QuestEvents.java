@@ -10,12 +10,13 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
 
-@Mod.EventBusSubscriber(modid = ArachnophobiaMod.MOD_ID)
+@Mod.EventBusSubscriber(modid = ArachnophobiaMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class QuestEvents {
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -26,9 +27,7 @@ public class QuestEvents {
             "tarantula",
             "weaver_spider",
             "jumper_spider",
-            "tank_spider",
-            "horror_spider",
-            "stalker_spider"
+            "tank_spider"
     );
 
     @SubscribeEvent
@@ -40,7 +39,7 @@ public class QuestEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide()) {
@@ -52,25 +51,27 @@ public class QuestEvents {
             return;
         }
 
-        if (key.getNamespace().equals(ArachnophobiaMod.MOD_ID)) {
-            LOGGER.info("[Arachnophobia] Killed entity: {}", key);
-        }
-
         if (!isTargetSpider(entity, key)) {
             return;
         }
 
         if (!ModItems.SPIDER_ESSENCE.isPresent()) {
-            LOGGER.warn("[Arachnophobia] SPIDER_ESSENCE is not registered!");
+            LOGGER.warn("[Arachnophobia] SPIDER_ESSENCE is not present on death of {}", key);
             return;
         }
 
-        if (entity.level().random.nextFloat() < 0.50F) {
+        if (entity.level().random.nextFloat() < 0.80F) {
             ItemStack stack = new ItemStack(ModItems.SPIDER_ESSENCE.get(), 1);
-            ItemEntity drop = entity.spawnAtLocation(stack);
-            if (drop != null) {
-                drop.setDefaultPickUpDelay();
-            }
+            ItemEntity drop = new ItemEntity(
+                    entity.level(),
+                    entity.getX(),
+                    entity.getY() + 0.35,
+                    entity.getZ(),
+                    stack
+            );
+            drop.setDefaultPickUpDelay();
+            entity.level().addFreshEntity(drop);
+            LOGGER.info("[Arachnophobia] Dropped spider_essence (80%) from {}", key);
         }
     }
 
@@ -78,13 +79,19 @@ public class QuestEvents {
         if (entity instanceof CaveAnacondaEntity) {
             return false;
         }
-        if (!ArachnophobiaMod.MOD_ID.equals(key.getNamespace())) {
-            return false;
-        }
         String path = key.getPath().toLowerCase(Locale.ROOT);
         if (path.contains("anaconda") || path.contains("snake")) {
             return false;
         }
-        return TARGET_SPIDERS.contains(path) || path.contains("spider") || path.contains("widow");
+        if (ArachnophobiaMod.MOD_ID.equals(key.getNamespace())) {
+            return TARGET_SPIDERS.contains(path)
+                    || path.contains("spider")
+                    || path.contains("widow")
+                    || path.contains("tarantula")
+                    || path.contains("weaver")
+                    || path.contains("jumper")
+                    || path.contains("tank");
+        }
+        return false;
     }
 }
