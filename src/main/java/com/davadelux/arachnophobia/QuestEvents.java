@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -15,7 +15,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = ArachnophobiaMod.MOD_ID)
 public class QuestEvents {
-    // ID мобов из твоего мода (в нижнем регистре, без префикса arachnophobia:)
     private static final Set<String> TARGET_SPIDERS = Set.of(
             "house_spider",
             "wolf_spider",
@@ -38,34 +37,45 @@ public class QuestEvents {
     }
 
     @SubscribeEvent
-    public static void onLivingDrops(LivingDropsEvent event) {
+    public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide()) {
             return;
         }
+
+        ResourceLocation key = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        if (key == null) {
+            return;
+        }
+
+        // Временный лог для проверки реальных ID твоих 7 пауков
+        if (key.getNamespace().equals(ArachnophobiaMod.MOD_ID)) {
+            ArachnophobiaMod.LOGGER.info("[Arachnophobia] Killed entity: {}", key);
+        }
+
+        if (!isTargetSpider(entity, key)) {
+            return;
+        }
+
         if (!ModItems.SPIDER_ESSENCE.isPresent()) {
+            ArachnophobiaMod.LOGGER.warn("[Arachnophobia] SPIDER_ESSENCE is not registered!");
             return;
         }
-        if (!isModSpider(entity)) {
-            return;
-        }
+
         if (entity.level().random.nextFloat() < 0.50F) {
             ItemStack stack = new ItemStack(ModItems.SPIDER_ESSENCE.get(), 1);
-            ItemEntity drop = new ItemEntity(
-                    entity.level(),
-                    entity.getX(),
-                    entity.getY() + 0.35,
-                    entity.getZ(),
-                    stack
-            );
-            drop.setDefaultPickUpDelay();
-            event.getDrops().add(drop);
+            ItemEntity drop = entity.spawnAtLocation(stack);
+            if (drop != null) {
+                drop.setDefaultPickUpDelay();
+            }
         }
     }
 
-    private static boolean isModSpider(LivingEntity entity) {
-        ResourceLocation key = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
-        if (key == null || !ArachnophobiaMod.MOD_ID.equals(key.getNamespace())) {
+    private static boolean isTargetSpider(LivingEntity entity, ResourceLocation key) {
+        if (entity instanceof CaveAnacondaEntity) {
+            return false;
+        }
+        if (!ArachnophobiaMod.MOD_ID.equals(key.getNamespace())) {
             return false;
         }
         String path = key.getPath().toLowerCase(Locale.ROOT);
