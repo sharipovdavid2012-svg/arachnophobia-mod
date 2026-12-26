@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -29,9 +28,9 @@ public class QuestHudOverlay {
 
         GuiGraphics g = event.getGuiGraphics();
         int cx = mc.getWindow().getGuiScaledWidth() / 2;
-        int x0 = cx - 125;
+        int x0 = cx - 135;
         int y0 = 6;
-        int w = 250;
+        int w = 270;
         int h = 24;
 
         g.fill(x0, y0, x0 + w, y0 + h, 0xB8141414);
@@ -39,18 +38,18 @@ public class QuestHudOverlay {
 
         QuestManager.Stage stage = QuestManager.getStage(player.getUUID());
         String text = switch (stage) {
-            case CRAFT_COMPASS -> "Квест: Скрафти паучий компас";
-            case FIND_CRYSTAL -> "Квест: Найди кристалл (200-300 м)";
-            case ACTIVATE_CRYSTAL -> "Квест: ПКМ по кристаллу (2 эсс., самородок, глаз)";
+            case CRAFT_COMPASS -> "Квест: Скрафти компас";
+            case FIND_CRYSTAL -> "Квест: Найди кристалл";
+            case ACTIVATE_CRYSTAL -> "Квест: ПКМ по кристаллу";
             case COMPLETED -> "На этом пока всё, спасибо за игру";
         };
         g.drawString(mc.font, text, x0 + 8, y0 + 8, 0xFFFFFF, false);
 
-        // Кнопка развернуть справа
-        int bx = x0 + w - 68;
+        // Подсказка и кнопка развернуть по клавише L
+        int bx = x0 + w - 82;
         int by = y0 + 4;
-        g.fill(bx, by, bx + 62, by + 16, 0xFF7A1C1C);
-        g.drawCenteredString(mc.font, "Развернуть", bx + 31, by + 4, 0xFFFFFF);
+        g.fill(bx, by, bx + 76, by + 16, 0xFF7A1C1C);
+        g.drawCenteredString(mc.font, "[L] Развернуть", bx + 38, by + 4, 0xFFFFFF);
 
         // Красная стрелка компаса, если компас в руке/инвентаре
         ItemStack compass = findCompass(player);
@@ -79,10 +78,5 @@ public class QuestHudOverlay {
             if (s.is(ModItems.SPIDER_COMPASS.get())) return s;
         }
         return ItemStack.EMPTY;
-    }
-
-    @SubscribeEvent
-    public static void onMouseClick(CustomizeGuiOverlayEvent event) {
-        // Открытие экрана по клавише G проще и надёжнее через ModKeybinds (см. шаг 5)
     }
 }
