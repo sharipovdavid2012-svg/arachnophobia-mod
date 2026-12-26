@@ -1,18 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " N ",
-    "EIG",
-    " F "
+    " NR",
+    "SIS",
+    " FR"
   ],
   "key": {
     "N": { "item": "minecraft:netherrack" },
-    "E": { "item": "minecraft:spider_eye" },
     "I": { "item": "minecraft:iron_ingot" },
-    "G": { "item": "arachnophobia:spider_essence" },
-    "F": { "item": "minecraft:flint_and_steel" }
+    "F": { "item": "minecraft:flint_and_steel" },
+    "S": { "item": "minecraft:spider_eye" },
+    "R": { "item": "minecraft:string" }
   },
   "result": {
-    "item": "arachnophobia:spider_compass"
+    "item": "arachnophobia:spider_compass",
+    "count": 1
   }
 }
