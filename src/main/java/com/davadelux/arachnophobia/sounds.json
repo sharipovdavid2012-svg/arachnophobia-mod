@@ -1,0 +1,38 @@
+{
+  "spider_step": {
+    "sounds": [
+      { "name": "minecraft:entity.spider.step", "volume": 1.0, "pitch": 0.72 },
+      { "name": "minecraft:entity.warden.step", "volume": 0.55, "pitch": 0.85 }
+    ]
+  },
+  "spider_hiss": {
+    "sounds": [
+      { "name": "minecraft:entity.spider.ambient", "volume": 1.0, "pitch": 0.62 },
+      { "name": "minecraft:entity.phantom.ambient", "volume": 0.65, "pitch": 0.55 }
+    ]
+  },
+  "spider_attack": {
+    "sounds": [
+      { "name": "minecraft:entity.ravager.attack", "volume": 1.0, "pitch": 1.25 },
+      { "name": "minecraft:entity.silverfish.hurt", "volume": 0.8, "pitch": 0.65 }
+    ]
+  },
+  "anaconda_hiss": {
+    "sounds": [
+      { "name": "minecraft:entity.ender_dragon.growl", "volume": 1.0, "pitch": 0.52 },
+      { "name": "minecraft:entity.warden.roar", "volume": 0.7, "pitch": 0.6 }
+    ]
+  },
+  "anaconda_crawl": {
+    "sounds": [
+      { "name": "minecraft:entity.warden.step", "volume": 1.0, "pitch": 0.65 },
+      { "name": "minecraft:block.sculk_sensor.clicking", "volume": 0.75, "pitch": 0.58 }
+    ]
+  },
+  "event_alert": {
+    "sounds": [
+      { "name": "minecraft:entity.warden.heartbeat", "volume": 1.0, "pitch": 0.75 },
+      { "name": "minecraft:entity.enderman.scream", "volume": 0.55, "pitch": 0.5 }
+    ]
+  }
+}
