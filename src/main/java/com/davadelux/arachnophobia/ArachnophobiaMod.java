@@ -1,5 +1,6 @@
 package com.davadelux.arachnophobia;
 
+import net.minecraft.world.entity.monster.Spider;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -21,6 +22,14 @@ public class ArachnophobiaMod {
     public static class ModBusEvents {
         @SubscribeEvent
         public static void onAttributes(EntityAttributeCreationEvent event) {
+            var spiderAttrs = Spider.createAttributes().build();
+            event.put(ModEntities.HOUSE_SPIDER.get(), spiderAttrs);
+            event.put(ModEntities.WOLF_SPIDER.get(), spiderAttrs);
+            event.put(ModEntities.BLACK_WIDOW.get(), spiderAttrs);
+            event.put(ModEntities.TARANTULA.get(), spiderAttrs);
+            event.put(ModEntities.WEAVER_SPIDER.get(), spiderAttrs);
+            event.put(ModEntities.JUMPER_SPIDER.get(), spiderAttrs);
+            event.put(ModEntities.TANK_SPIDER.get(), spiderAttrs);
             event.put(ModEntities.CAVE_ANACONDA.get(), CaveAnacondaEntity.createAttributes().build());
         }
     }
